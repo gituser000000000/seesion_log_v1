@@ -114,7 +114,6 @@
     }
 
     .date-row {
-      position: relative;
       display: flex;
       gap: 8px;
       align-items: stretch;
@@ -125,12 +124,22 @@
       font-variant-numeric: tabular-nums;
     }
 
-    .native-date-overlay {
+    .picker-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: stretch;
+    }
+
+    .picker-wrap input[type="date"] {
       position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
       opacity: 0;
-      pointer-events: none;
-      width: 1px;
-      height: 1px;
+      cursor: pointer;
+      border: 0;
+      padding: 0;
+      margin: 0;
     }
 
     .sport-grid {
@@ -259,7 +268,17 @@
       font-size: 1rem;
     }
 
-    .btn-danger {
+    .btn-secondary-full {
+      width: 100%;
+      margin-top: 8px;
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 12px;
+      font-size: 0.95rem;
+    }
+
+    .btn-small {
       background: transparent;
       color: var(--text);
       border-color: var(--border);
@@ -373,6 +392,12 @@
       margin-bottom: 4px;
     }
 
+    .history-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
     .history-title {
       font-weight: 700;
       font-size: 0.98rem;
@@ -389,6 +414,23 @@
       border-top: 1px solid var(--border);
       font-size: 0.9rem;
       white-space: pre-wrap;
+    }
+
+    .edit-banner {
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .edit-banner.active {
+      display: flex;
     }
 
     .toast {
@@ -442,6 +484,11 @@
 
     <!-- TAB 1: LOG -->
     <section id="view-log" class="view active">
+      <div class="edit-banner" id="edit-banner">
+        <span>Editing existing session</span>
+        <button type="button" class="btn btn-small" id="cancel-edit-top-btn">Cancel</button>
+      </div>
+
       <form id="workout-form">
         <div class="section">
           <label class="field-label" for="session-date-display">Date (dd/mm/yyyy)</label>
@@ -449,13 +496,18 @@
             <input
               type="text"
               id="session-date-display"
-              inputmode="numeric"
+              inputmode="text"
+              autocapitalize="off"
+              autocomplete="off"
+              spellcheck="false"
               placeholder="dd/mm/yyyy"
               maxlength="10"
               required
             />
-            <input type="date" id="session-date-picker" class="native-date-overlay" tabindex="-1" aria-hidden="true" />
-            <button type="button" class="btn" id="pick-date-btn">Pick</button>
+            <div class="picker-wrap">
+              <button type="button" class="btn" id="pick-date-btn">Pick</button>
+              <input type="date" id="session-date-picker" aria-label="Choose date" />
+            </div>
             <button type="button" class="btn" id="reset-today-btn">Today</button>
           </div>
         </div>
@@ -515,7 +567,8 @@
           <textarea id="notes-input" placeholder="Write whatever you want about the session..."></textarea>
         </div>
 
-        <button type="submit" class="btn btn-primary">Save Session</button>
+        <button type="submit" class="btn btn-primary" id="submit-session-btn">Save Session</button>
+        <button type="button" class="btn btn-secondary-full" id="cancel-edit-btn" style="display: none;">Cancel Edit</button>
         <div class="toast" id="log-toast"></div>
       </form>
     </section>
@@ -610,6 +663,7 @@
       activeSport: "run",
       selectedTag: "",
       selectedRpe: null,
+      editingSessionId: null,
       weekOffset: 0,
       sessions: loadSessions(),
       tagsBySport: loadTags()
@@ -677,6 +731,13 @@
       const parts = isoStr.split("-");
       if (parts.length !== 3) return isoStr;
       return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+
+    function formatTypedDateInput(rawValue) {
+      const digitsOnly = String(rawValue || "").replace(/\D/g, "").slice(0, 8);
+      if (digitsOnly.length <= 2) return digitsOnly;
+      if (digitsOnly.length <= 4) return `${digitsOnly.slice(0, 2)}/${digitsOnly.slice(2)}`;
+      return `${digitsOnly.slice(0, 2)}/${digitsOnly.slice(2, 4)}/${digitsOnly.slice(4)}`;
     }
 
     function parseDisplayDateToISO(displayStr) {
@@ -812,9 +873,11 @@
       });
     }
 
-    function setSport(sport) {
+    function setSport(sport, preserveTag = false) {
       state.activeSport = sport;
-      state.selectedTag = "";
+      if (!preserveTag) {
+        state.selectedTag = "";
+      }
       document.querySelectorAll(".sport-btn").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.sport === sport);
       });
@@ -851,6 +914,81 @@
         });
         grid.appendChild(btn);
       }
+    }
+
+    function updateEditModeUI() {
+      const isEditing = Boolean(state.editingSessionId);
+      document.getElementById("edit-banner").classList.toggle("active", isEditing);
+      document.getElementById("submit-session-btn").textContent = isEditing ? "Update Session" : "Save Session";
+      document.getElementById("cancel-edit-btn").style.display = isEditing ? "block" : "none";
+    }
+
+    function resetLogForm(keepDateAndSport = true) {
+      state.editingSessionId = null;
+      if (!keepDateAndSport) {
+        setLogDateFromISO(todayISO());
+        setSport("run");
+      }
+      document.getElementById("distance-input").value = "";
+      document.getElementById("dur-h").value = "";
+      document.getElementById("dur-m").value = "";
+      document.getElementById("dur-s").value = "";
+      document.getElementById("strength-mins").value = "";
+      document.getElementById("notes-input").value = "";
+      state.selectedTag = "";
+      state.selectedRpe = null;
+      renderTagsForActiveSport();
+      renderRpeButtons();
+      updateMetricPreview();
+      updateEditModeUI();
+    }
+
+    function startEditingSession(session) {
+      state.editingSessionId = session.id;
+      setLogDateFromISO(session.date || todayISO());
+
+      if (session.tag && state.tagsBySport[session.sport] && !state.tagsBySport[session.sport].includes(session.tag)) {
+        state.tagsBySport[session.sport].push(session.tag);
+        saveTags();
+      }
+      state.selectedTag = session.tag || "";
+      setSport(session.sport, true);
+
+      const durSec = Math.max(0, Math.round(Number(session.durationSeconds) || 0));
+      const distMeters = Number(session.distanceMeters) || 0;
+
+      if (session.sport === "strength") {
+        document.getElementById("strength-mins").value = durSec > 0 ? Number((durSec / 60).toFixed(2)) : "";
+        document.getElementById("distance-input").value = "";
+        document.getElementById("dur-h").value = "";
+        document.getElementById("dur-m").value = "";
+        document.getElementById("dur-s").value = "";
+      } else {
+        const h = Math.floor(durSec / 3600);
+        const m = Math.floor((durSec % 3600) / 60);
+        const s = durSec % 60;
+        document.getElementById("dur-h").value = h > 0 ? h : "";
+        document.getElementById("dur-m").value = m > 0 || h > 0 ? m : "";
+        document.getElementById("dur-s").value = s > 0 ? s : "";
+
+        if (distMeters > 0) {
+          document.getElementById("distance-input").value =
+            session.sport === "swim" ? Math.round(distMeters) : Number((distMeters / 1000).toFixed(3));
+        } else {
+          document.getElementById("distance-input").value = "";
+        }
+        document.getElementById("strength-mins").value = "";
+      }
+
+      state.selectedRpe = session.rpe ? Number(session.rpe) : null;
+      document.getElementById("notes-input").value = session.notes || "";
+
+      renderRpeButtons();
+      updateMetricPreview();
+      updateEditModeUI();
+      document.getElementById("log-toast").textContent = "";
+      switchTab("log");
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     function getSundayStart(referenceDate, offsetWeeks = 0) {
@@ -1075,13 +1213,23 @@
         item.innerHTML = `
           <div class="history-top">
             <span class="history-title">${SPORT_NAMES[s.sport] || s.sport} — ${escapeHtml(displayDate)}</span>
-            <button type="button" class="btn btn-danger" data-id="${escapeHtml(s.id)}">Delete</button>
+            <div class="history-actions">
+              <button type="button" class="btn btn-small" data-action="edit">Edit</button>
+              <button type="button" class="btn btn-small" data-action="delete">Delete</button>
+            </div>
           </div>
           <div class="history-meta">${escapeHtml(metricsText)}${tagPart}${rpePart}</div>
           ${s.notes ? `<div class="history-notes">${escapeHtml(s.notes)}</div>` : ""}
         `;
 
-        item.querySelector("button").addEventListener("click", () => {
+        item.querySelector('[data-action="edit"]').addEventListener("click", () => {
+          startEditingSession(s);
+        });
+
+        item.querySelector('[data-action="delete"]').addEventListener("click", () => {
+          if (state.editingSessionId === s.id) {
+            resetLogForm(false);
+          }
           state.sessions = state.sessions.filter((entry) => entry.id !== s.id);
           saveSessions();
           renderHistory();
@@ -1117,14 +1265,14 @@
     const pickerEl = document.getElementById("session-date-picker");
     const displayDateEl = document.getElementById("session-date-display");
 
-    document.getElementById("pick-date-btn").addEventListener("click", () => {
-      if (typeof pickerEl.showPicker === "function") {
-        pickerEl.showPicker();
-      } else {
-        pickerEl.style.pointerEvents = "auto";
-        pickerEl.focus();
-        pickerEl.click();
-        pickerEl.style.pointerEvents = "none";
+    displayDateEl.addEventListener("input", () => {
+      const formatted = formatTypedDateInput(displayDateEl.value);
+      if (displayDateEl.value !== formatted) {
+        displayDateEl.value = formatted;
+      }
+      const parsedISO = parseDisplayDateToISO(formatted);
+      if (parsedISO) {
+        pickerEl.value = parsedISO;
       }
     });
 
@@ -1148,6 +1296,15 @@
       setLogDateFromISO(currentToday);
       document.getElementById("today-display").textContent = formatDisplayDateFromISO(currentToday);
     });
+
+    function handleCancelEdit() {
+      resetLogForm(false);
+      document.getElementById("log-toast").textContent = "";
+      switchTab("history");
+    }
+
+    document.getElementById("cancel-edit-btn").addEventListener("click", handleCancelEdit);
+    document.getElementById("cancel-edit-top-btn").addEventListener("click", handleCancelEdit);
 
     document.querySelectorAll(".nav-btn").forEach((btn) => {
       btn.addEventListener("click", () => switchTab(btn.dataset.tab));
@@ -1222,6 +1379,26 @@
         }
       }
 
+      if (state.editingSessionId) {
+        const idx = state.sessions.findIndex((item) => item.id === state.editingSessionId);
+        if (idx !== -1) {
+          state.sessions[idx] = {
+            ...state.sessions[idx],
+            date: dateVal,
+            sport: state.activeSport,
+            tag: state.selectedTag || "",
+            distanceMeters,
+            durationSeconds,
+            rpe: state.selectedRpe,
+            notes: notesVal
+          };
+          saveSessions();
+          resetLogForm(false);
+          switchTab("history");
+          return;
+        }
+      }
+
       const record = {
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         createdAt: Date.now(),
@@ -1236,18 +1413,7 @@
 
       state.sessions.push(record);
       saveSessions();
-
-      document.getElementById("distance-input").value = "";
-      document.getElementById("dur-h").value = "";
-      document.getElementById("dur-m").value = "";
-      document.getElementById("dur-s").value = "";
-      document.getElementById("strength-mins").value = "";
-      document.getElementById("notes-input").value = "";
-      state.selectedTag = "";
-      state.selectedRpe = null;
-      renderTagsForActiveSport();
-      renderRpeButtons();
-      updateMetricPreview();
+      resetLogForm(true);
 
       toast.textContent = "Saved locally.";
       setTimeout(() => {
@@ -1315,7 +1481,7 @@
             saveTags();
           }
           saveSessions();
-          renderTagsForActiveSport();
+          resetLogForm(false);
           renderStats();
           renderHistory();
           toast.textContent = `Restored ${state.sessions.length} sessions.`;
