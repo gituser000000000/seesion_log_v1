@@ -1,0 +1,1340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <meta name="theme-color" content="#000000" />
+  <title>Training Tracker</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #0d0d0d;
+      --surface-2: #161616;
+      --border: #2c2c2c;
+      --border-strong: #ffffff;
+      --text: #ffffff;
+      --muted: #a3a3a3;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+
+    body {
+      padding-bottom: calc(84px + env(safe-area-inset-bottom));
+    }
+
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 18px 16px 24px;
+    }
+
+    header.app-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+    }
+
+    header.app-header h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .header-meta {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .view {
+      display: none;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    .section {
+      margin-bottom: 18px;
+    }
+
+    label.field-label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+    }
+
+    input[type="number"],
+    input[type="text"],
+    select,
+    textarea {
+      width: 100%;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 11px 12px;
+      font-size: 1rem;
+      font-family: inherit;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--border-strong);
+    }
+
+    textarea {
+      min-height: 84px;
+      resize: vertical;
+    }
+
+    .date-row {
+      position: relative;
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .date-row input[type="text"] {
+      flex: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .native-date-overlay {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+      width: 1px;
+      height: 1px;
+    }
+
+    .sport-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .sport-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 6px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .sport-btn.active {
+      background: var(--text);
+      color: var(--bg);
+      border-color: var(--text);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin: 0 0 10px;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .row-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .calc-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-top: 10px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .calc-box strong {
+      color: var(--text);
+    }
+
+    .tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .tag-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.875rem;
+      cursor: pointer;
+    }
+
+    .tag-chip.selected {
+      background: var(--text);
+      color: var(--bg);
+      border-color: var(--text);
+      font-weight: 600;
+    }
+
+    .tag-delete {
+      background: transparent;
+      color: inherit;
+      border: none;
+      font-size: 0.95rem;
+      line-height: 1;
+      padding: 0 2px;
+      cursor: pointer;
+    }
+
+    .inline-add {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--text);
+      color: var(--bg);
+      border-color: var(--text);
+      padding: 14px;
+      font-size: 1rem;
+    }
+
+    .btn-danger {
+      background: transparent;
+      color: var(--text);
+      border-color: var(--border);
+      padding: 6px 10px;
+      font-size: 0.8rem;
+    }
+
+    .rpe-grid {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 4px;
+    }
+
+    .rpe-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 9px 0;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .rpe-btn.active {
+      background: var(--text);
+      color: var(--bg);
+      border-color: var(--text);
+    }
+
+    .week-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      gap: 8px;
+    }
+
+    .week-label {
+      font-weight: 700;
+      font-size: 0.92rem;
+      text-align: center;
+    }
+
+    .dots-row {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      text-align: center;
+    }
+
+    .day-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .dot {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .dot.active {
+      border-color: var(--border-strong);
+      background: transparent;
+    }
+
+    .stat-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.92rem;
+    }
+
+    .stat-line:last-child {
+      border-bottom: none;
+    }
+
+    .stat-sub {
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .history-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+
+    .history-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .history-title {
+      font-weight: 700;
+      font-size: 0.98rem;
+    }
+
+    .history-meta {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .history-notes {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      font-size: 0.9rem;
+      white-space: pre-wrap;
+    }
+
+    .toast {
+      margin-top: 10px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      min-height: 1.2em;
+    }
+
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding-bottom: env(safe-area-inset-bottom);
+      z-index: 20;
+    }
+
+    .nav-btn {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      padding: 12px 4px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .nav-btn.active {
+      color: var(--text);
+      box-shadow: inset 0 2px 0 var(--text);
+    }
+
+    .empty-state {
+      color: var(--muted);
+      font-size: 0.9rem;
+      padding: 8px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="app-header">
+      <h1>TRAINING TRACKER</h1>
+      <span class="header-meta" id="today-display"></span>
+    </header>
+
+    <!-- TAB 1: LOG -->
+    <section id="view-log" class="view active">
+      <form id="workout-form">
+        <div class="section">
+          <label class="field-label" for="session-date-display">Date (dd/mm/yyyy)</label>
+          <div class="date-row">
+            <input
+              type="text"
+              id="session-date-display"
+              inputmode="numeric"
+              placeholder="dd/mm/yyyy"
+              maxlength="10"
+              required
+            />
+            <input type="date" id="session-date-picker" class="native-date-overlay" tabindex="-1" aria-hidden="true" />
+            <button type="button" class="btn" id="pick-date-btn">Pick</button>
+            <button type="button" class="btn" id="reset-today-btn">Today</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <label class="field-label">Sport</label>
+          <div class="sport-grid" role="group" aria-label="Sport selector">
+            <button type="button" class="sport-btn active" data-sport="run">Run</button>
+            <button type="button" class="sport-btn" data-sport="swim">Swim</button>
+            <button type="button" class="sport-btn" data-sport="bike">Bike</button>
+            <button type="button" class="sport-btn" data-sport="strength">Strength</button>
+          </div>
+        </div>
+
+        <!-- Endurance fields (Run / Swim / Bike) -->
+        <div id="endurance-fields" class="card">
+          <div class="section" style="margin-bottom: 12px;">
+            <label class="field-label" id="distance-label" for="distance-input">Distance (km)</label>
+            <input type="number" id="distance-input" step="any" min="0" placeholder="e.g. 10" />
+          </div>
+
+          <label class="field-label">Duration (hh : mm : ss)</label>
+          <div class="row-3">
+            <input type="number" id="dur-h" min="0" max="99" placeholder="hh" aria-label="Hours" />
+            <input type="number" id="dur-m" min="0" max="59" placeholder="mm" aria-label="Minutes" />
+            <input type="number" id="dur-s" min="0" max="59" placeholder="ss" aria-label="Seconds" />
+          </div>
+
+          <div class="calc-box" id="metric-calc">Pace / Speed: —</div>
+        </div>
+
+        <!-- Strength field (Duration only) -->
+        <div id="strength-fields" class="card" style="display: none;">
+          <label class="field-label" for="strength-mins">Duration (minutes)</label>
+          <input type="number" id="strength-mins" min="1" step="any" placeholder="e.g. 45" />
+        </div>
+
+        <!-- Optional per-sport tags -->
+        <div class="card">
+          <label class="field-label" id="tags-heading">Session Tag (Optional)</label>
+          <div class="tag-list" id="tag-list"></div>
+          <div class="inline-add">
+            <input type="text" id="new-tag-input" placeholder="New tag for this sport..." />
+            <button type="button" class="btn" id="add-tag-btn">Add</button>
+          </div>
+        </div>
+
+        <!-- RPE 1-10 -->
+        <div class="section">
+          <label class="field-label">Effort / RPE (1–10, Optional)</label>
+          <div class="rpe-grid" id="rpe-grid"></div>
+        </div>
+
+        <!-- Free-text notes -->
+        <div class="section">
+          <label class="field-label" for="notes-input">How Did It Feel? (Optional)</label>
+          <textarea id="notes-input" placeholder="Write whatever you want about the session..."></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Save Session</button>
+        <div class="toast" id="log-toast"></div>
+      </form>
+    </section>
+
+    <!-- TAB 2: STATS (Sunday - Saturday) -->
+    <section id="view-stats" class="view">
+      <div class="week-nav">
+        <button type="button" class="btn" id="prev-week-btn">Prev</button>
+        <div class="week-label" id="week-range-label"></div>
+        <button type="button" class="btn" id="next-week-btn">Next</button>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">Consistency (Sun – Sat)</h2>
+        <div class="dots-row" id="consistency-dots"></div>
+      </div>
+
+      <div class="card" id="weekly-summary-card"></div>
+      <div class="card" id="weekly-sports-card"></div>
+      <div class="card" id="rolling-avg-card"></div>
+    </section>
+
+    <!-- TAB 3: HISTORY -->
+    <section id="view-history" class="view">
+      <div class="card">
+        <div class="row-2">
+          <div>
+            <label class="field-label" for="filter-sport">Filter Sport</label>
+            <select id="filter-sport">
+              <option value="all">All Sports</option>
+              <option value="run">Run</option>
+              <option value="swim">Swim</option>
+              <option value="bike">Bike</option>
+              <option value="strength">Strength</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="filter-tag">Filter Tag</label>
+            <select id="filter-tag">
+              <option value="all">All Tags</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div id="history-list"></div>
+    </section>
+
+    <!-- TAB 4: BACKUP -->
+    <section id="view-backup" class="view">
+      <div class="card">
+        <h2 class="card-title">Export JSON Backup</h2>
+        <p class="stat-sub" style="margin-top: 0;">
+          Download all workouts and custom per-sport tags as a <code>.json</code> file to your device or Files app.
+        </p>
+        <button type="button" class="btn btn-primary" id="export-btn">Download JSON Backup</button>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">Import JSON Backup</h2>
+        <p class="stat-sub" style="margin-top: 0;">
+          Restore workouts and custom tags from a previously exported <code>.json</code> file.
+        </p>
+        <input type="file" id="import-file-input" accept=".json,application/json" style="margin-bottom: 10px;" />
+        <button type="button" class="btn" id="import-btn">Restore From File</button>
+        <div class="toast" id="backup-toast"></div>
+      </div>
+    </section>
+  </div>
+
+  <nav class="bottom-nav" aria-label="Primary navigation">
+    <button type="button" class="nav-btn active" data-tab="log">Log</button>
+    <button type="button" class="nav-btn" data-tab="stats">Stats</button>
+    <button type="button" class="nav-btn" data-tab="history">History</button>
+    <button type="button" class="nav-btn" data-tab="backup">Backup</button>
+  </nav>
+
+  <script>
+    const STORAGE_KEYS = {
+      sessions: "tt_sessions_v1",
+      tags: "tt_tags_v1"
+    };
+
+    const SPORTS = ["run", "swim", "bike", "strength"];
+    const SPORT_NAMES = {
+      run: "Run",
+      swim: "Swim",
+      bike: "Bike",
+      strength: "Strength"
+    };
+
+    let state = {
+      activeSport: "run",
+      selectedTag: "",
+      selectedRpe: null,
+      weekOffset: 0,
+      sessions: loadSessions(),
+      tagsBySport: loadTags()
+    };
+
+    function loadSessions() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.sessions);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function loadTags() {
+      const fallback = { run: [], swim: [], bike: [], strength: [] };
+      try {
+        const raw = localStorage.getItem(STORAGE_KEYS.tags);
+        if (!raw) return fallback;
+        const parsed = JSON.parse(raw);
+        return {
+          run: Array.isArray(parsed.run) ? parsed.run : [],
+          swim: Array.isArray(parsed.swim) ? parsed.swim : [],
+          bike: Array.isArray(parsed.bike) ? parsed.bike : [],
+          strength: Array.isArray(parsed.strength) ? parsed.strength : []
+        };
+      } catch {
+        return fallback;
+      }
+    }
+
+    function saveSessions() {
+      localStorage.setItem(STORAGE_KEYS.sessions, JSON.stringify(state.sessions));
+    }
+
+    function saveTags() {
+      localStorage.setItem(STORAGE_KEYS.tags, JSON.stringify(state.tagsBySport));
+    }
+
+    function todayISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatISO(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const d = String(dateObj.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatDisplayDateFromObj(dateObj) {
+      const d = String(dateObj.getDate()).padStart(2, "0");
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const y = dateObj.getFullYear();
+      return `${d}/${m}/${y}`;
+    }
+
+    function formatDisplayDateFromISO(isoStr) {
+      if (!isoStr || typeof isoStr !== "string") return "";
+      const parts = isoStr.split("-");
+      if (parts.length !== 3) return isoStr;
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+
+    function parseDisplayDateToISO(displayStr) {
+      const match = String(displayStr || "").trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+      if (!match) return null;
+      const day = Number(match[1]);
+      const month = Number(match[2]);
+      const year = Number(match[3]);
+      if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+      const candidate = new Date(year, month - 1, day);
+      if (
+        candidate.getFullYear() !== year ||
+        candidate.getMonth() !== month - 1 ||
+        candidate.getDate() !== day
+      ) {
+        return null;
+      }
+      return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    }
+
+    function setLogDateFromISO(isoStr) {
+      const safeISO = isoStr || todayISO();
+      document.getElementById("session-date-picker").value = safeISO;
+      document.getElementById("session-date-display").value = formatDisplayDateFromISO(safeISO);
+    }
+
+    function formatDuration(totalSec) {
+      const sec = Math.max(0, Math.round(totalSec || 0));
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      if (h > 0) {
+        return `${h}h ${String(m).padStart(2, "0")}m ${String(s).padStart(2, "0")}s`;
+      }
+      return `${m}m ${String(s).padStart(2, "0")}s`;
+    }
+
+    function formatPacePerKm(distanceMeters, durationSec) {
+      if (!distanceMeters || !durationSec || distanceMeters <= 0 || durationSec <= 0) return null;
+      const km = distanceMeters / 1000;
+      const secPerKm = durationSec / km;
+      const mins = Math.floor(secPerKm / 60);
+      const secs = Math.round(secPerKm % 60);
+      return `${mins}:${String(secs).padStart(2, "0")} min/km`;
+    }
+
+    function formatPacePer100m(distanceMeters, durationSec) {
+      if (!distanceMeters || !durationSec || distanceMeters <= 0 || durationSec <= 0) return null;
+      const hundreds = distanceMeters / 100;
+      const secPer100 = durationSec / hundreds;
+      const mins = Math.floor(secPer100 / 60);
+      const secs = Math.round(secPer100 % 60);
+      return `${mins}:${String(secs).padStart(2, "0")} min/100m`;
+    }
+
+    function formatSpeedKmh(distanceMeters, durationSec) {
+      if (!distanceMeters || !durationSec || distanceMeters <= 0 || durationSec <= 0) return null;
+      const km = distanceMeters / 1000;
+      const hours = durationSec / 3600;
+      return `${(km / hours).toFixed(1)} km/h`;
+    }
+
+    function updateMetricPreview() {
+      const calcEl = document.getElementById("metric-calc");
+      if (state.activeSport === "strength") return;
+
+      const distVal = parseFloat(document.getElementById("distance-input").value);
+      const h = parseInt(document.getElementById("dur-h").value, 10) || 0;
+      const m = parseInt(document.getElementById("dur-m").value, 10) || 0;
+      const s = parseInt(document.getElementById("dur-s").value, 10) || 0;
+      const totalSec = h * 3600 + m * 60 + s;
+
+      const meters = state.activeSport === "swim" ? distVal : distVal * 1000;
+
+      if (!distVal || distVal <= 0 || totalSec <= 0) {
+        calcEl.innerHTML = "Pace / Speed: <strong>—</strong>";
+        return;
+      }
+
+      if (state.activeSport === "run") {
+        const pace = formatPacePerKm(meters, totalSec);
+        calcEl.innerHTML = `Calculated Pace: <strong>${pace}</strong>`;
+      } else if (state.activeSport === "swim") {
+        const pace = formatPacePer100m(meters, totalSec);
+        calcEl.innerHTML = `Calculated Pace: <strong>${pace}</strong>`;
+      } else if (state.activeSport === "bike") {
+        const speed = formatSpeedKmh(meters, totalSec);
+        calcEl.innerHTML = `Calculated Speed: <strong>${speed}</strong>`;
+      }
+    }
+
+    function renderTagsForActiveSport() {
+      const listEl = document.getElementById("tag-list");
+      const headingEl = document.getElementById("tags-heading");
+      headingEl.textContent = `${SPORT_NAMES[state.activeSport]} Tags (Optional)`;
+
+      const tags = state.tagsBySport[state.activeSport] || [];
+      listEl.innerHTML = "";
+
+      if (tags.length === 0) {
+        const empty = document.createElement("span");
+        empty.className = "empty-state";
+        empty.textContent = "No tags yet for this sport.";
+        listEl.appendChild(empty);
+        return;
+      }
+
+      tags.forEach((tag) => {
+        const chip = document.createElement("div");
+        chip.className = "tag-chip" + (state.selectedTag === tag ? " selected" : "");
+        chip.textContent = tag;
+        chip.addEventListener("click", () => {
+          state.selectedTag = state.selectedTag === tag ? "" : tag;
+          renderTagsForActiveSport();
+        });
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "tag-delete";
+        delBtn.setAttribute("aria-label", `Delete tag ${tag}`);
+        delBtn.textContent = "×";
+        delBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          state.tagsBySport[state.activeSport] = state.tagsBySport[state.activeSport].filter((t) => t !== tag);
+          if (state.selectedTag === tag) state.selectedTag = "";
+          saveTags();
+          renderTagsForActiveSport();
+          populateHistoryTagFilter();
+        });
+
+        chip.appendChild(delBtn);
+        listEl.appendChild(chip);
+      });
+    }
+
+    function setSport(sport) {
+      state.activeSport = sport;
+      state.selectedTag = "";
+      document.querySelectorAll(".sport-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.sport === sport);
+      });
+
+      const isStrength = sport === "strength";
+      document.getElementById("endurance-fields").style.display = isStrength ? "none" : "block";
+      document.getElementById("strength-fields").style.display = isStrength ? "block" : "none";
+
+      const distLabel = document.getElementById("distance-label");
+      const distInput = document.getElementById("distance-input");
+      if (sport === "swim") {
+        distLabel.textContent = "Distance (meters)";
+        distInput.placeholder = "e.g. 2000";
+      } else if (sport === "run" || sport === "bike") {
+        distLabel.textContent = "Distance (km)";
+        distInput.placeholder = sport === "run" ? "e.g. 10" : "e.g. 40";
+      }
+
+      renderTagsForActiveSport();
+      updateMetricPreview();
+    }
+
+    function renderRpeButtons() {
+      const grid = document.getElementById("rpe-grid");
+      grid.innerHTML = "";
+      for (let i = 1; i <= 10; i++) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "rpe-btn" + (state.selectedRpe === i ? " active" : "");
+        btn.textContent = String(i);
+        btn.addEventListener("click", () => {
+          state.selectedRpe = state.selectedRpe === i ? null : i;
+          renderRpeButtons();
+        });
+        grid.appendChild(btn);
+      }
+    }
+
+    function getSundayStart(referenceDate, offsetWeeks = 0) {
+      const d = new Date(referenceDate.getFullYear(), referenceDate.getMonth(), referenceDate.getDate());
+      const dayOfWeek = d.getDay(); // 0 = Sunday
+      d.setDate(d.getDate() - dayOfWeek + offsetWeeks * 7);
+      return d;
+    }
+
+    function computePeriodStats(startDate, endDateExclusive) {
+      const startISO = formatISO(startDate);
+      const endISO = formatISO(endDateExclusive);
+      const matching = state.sessions.filter((s) => s.date >= startISO && s.date < endISO);
+
+      const activeDays = new Set(matching.map((s) => s.date));
+      let totalDurationSec = 0;
+
+      const bySport = {
+        run: { count: 0, durationSec: 0, distanceMeters: 0 },
+        swim: { count: 0, durationSec: 0, distanceMeters: 0 },
+        bike: { count: 0, durationSec: 0, distanceMeters: 0 },
+        strength: { count: 0, durationSec: 0, distanceMeters: 0 }
+      };
+
+      matching.forEach((s) => {
+        const dur = Number(s.durationSeconds) || 0;
+        const dist = Number(s.distanceMeters) || 0;
+        totalDurationSec += dur;
+        if (bySport[s.sport]) {
+          bySport[s.sport].count += 1;
+          bySport[s.sport].durationSec += dur;
+          bySport[s.sport].distanceMeters += dist;
+        }
+      });
+
+      return { matching, activeDays, totalDurationSec, bySport };
+    }
+
+    function formatPctDelta(current, previous) {
+      if (previous === 0 && current === 0) return "0% vs prev";
+      if (previous === 0) return "+100% vs prev";
+      const pct = Math.round(((current - previous) / previous) * 100);
+      const sign = pct > 0 ? "+" : "";
+      return `${sign}${pct}% vs prev`;
+    }
+
+    function renderStats() {
+      const today = new Date();
+      const weekStart = getSundayStart(today, state.weekOffset);
+      const weekEnd = new Date(weekStart);
+      weekEnd.setDate(weekEnd.getDate() + 7);
+      const weekSat = new Date(weekStart);
+      weekSat.setDate(weekSat.getDate() + 6);
+
+      const prevStart = new Date(weekStart);
+      prevStart.setDate(prevStart.getDate() - 7);
+
+      const rangeLabel = document.getElementById("week-range-label");
+      const prefix = state.weekOffset === 0 ? "This Week " : "";
+      rangeLabel.textContent = `${prefix}(${formatDisplayDateFromObj(weekStart)} – ${formatDisplayDateFromObj(weekSat)})`;
+
+      const current = computePeriodStats(weekStart, weekEnd);
+      const previous = computePeriodStats(prevStart, weekStart);
+
+      const dayLetters = ["S", "M", "T", "W", "T", "F", "S"];
+      const dotsEl = document.getElementById("consistency-dots");
+      dotsEl.innerHTML = "";
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(weekStart);
+        d.setDate(d.getDate() + i);
+        const iso = formatISO(d);
+        const isLogged = current.activeDays.has(iso);
+
+        const cell = document.createElement("div");
+        cell.className = "day-cell";
+
+        const dot = document.createElement("span");
+        dot.className = "dot" + (isLogged ? " active" : "");
+        dot.textContent = isLogged ? "✓" : "";
+
+        const lbl = document.createElement("span");
+        lbl.textContent = dayLetters[i];
+
+        cell.appendChild(dot);
+        cell.appendChild(lbl);
+        dotsEl.appendChild(cell);
+      }
+
+      const summaryCard = document.getElementById("weekly-summary-card");
+      summaryCard.innerHTML = `
+        <h2 class="card-title">Total Volume & Time</h2>
+        <div class="stat-line">
+          <span>All Sessions Time</span>
+          <span><strong>${formatDuration(current.totalDurationSec)}</strong> <span class="stat-sub">(${formatPctDelta(current.totalDurationSec, previous.totalDurationSec)})</span></span>
+        </div>
+        <div class="stat-line">
+          <span>Sessions Logged</span>
+          <span><strong>${current.matching.length}</strong></span>
+        </div>
+      `;
+
+      const sportsCard = document.getElementById("weekly-sports-card");
+      let sportRowsHtml = `<h2 class="card-title">By Sport (Sun – Sat)</h2>`;
+      SPORTS.forEach((sp) => {
+        const cur = current.bySport[sp];
+        const prev = previous.bySport[sp];
+        let distText = "";
+        let delta = "";
+
+        if (sp === "run" || sp === "bike") {
+          distText = `${(cur.distanceMeters / 1000).toFixed(2)} km · `;
+          delta = formatPctDelta(cur.distanceMeters, prev.distanceMeters);
+        } else if (sp === "swim") {
+          distText = `${Math.round(cur.distanceMeters)} m · `;
+          delta = formatPctDelta(cur.distanceMeters, prev.distanceMeters);
+        } else {
+          delta = formatPctDelta(cur.durationSec, prev.durationSec);
+        }
+
+        sportRowsHtml += `
+          <div class="stat-line">
+            <div>
+              <div><strong>${SPORT_NAMES[sp]}</strong> <span class="stat-sub">(${cur.count})</span></div>
+              <div class="stat-sub">${distText}${formatDuration(cur.durationSec)}</div>
+            </div>
+            <div class="stat-sub">${delta}</div>
+          </div>
+        `;
+      });
+      sportsCard.innerHTML = sportRowsHtml;
+
+      let sum4Sec = 0;
+      let sum4RunKm = 0;
+      let sum4SwimM = 0;
+      let sum4BikeKm = 0;
+      for (let w = 0; w < 4; w++) {
+        const sStart = new Date(weekStart);
+        sStart.setDate(sStart.getDate() - w * 7);
+        const sEnd = new Date(sStart);
+        sEnd.setDate(sEnd.getDate() + 7);
+        const st = computePeriodStats(sStart, sEnd);
+        sum4Sec += st.totalDurationSec;
+        sum4RunKm += st.bySport.run.distanceMeters / 1000;
+        sum4SwimM += st.bySport.swim.distanceMeters;
+        sum4BikeKm += st.bySport.bike.distanceMeters / 1000;
+      }
+
+      const rollingCard = document.getElementById("rolling-avg-card");
+      rollingCard.innerHTML = `
+        <h2 class="card-title">4-Week Rolling Average</h2>
+        <div class="stat-line">
+          <span>Avg Weekly Time</span>
+          <span><strong>${formatDuration(sum4Sec / 4)}</strong></span>
+        </div>
+        <div class="stat-line">
+          <span>Avg Run / Bike / Swim</span>
+          <span class="stat-sub">${(sum4RunKm / 4).toFixed(1)} km · ${(sum4BikeKm / 4).toFixed(1)} km · ${Math.round(sum4SwimM / 4)} m</span>
+        </div>
+      `;
+    }
+
+    function populateHistoryTagFilter() {
+      const select = document.getElementById("filter-tag");
+      const prevVal = select.value;
+      const allTags = new Set();
+      SPORTS.forEach((sp) => (state.tagsBySport[sp] || []).forEach((t) => allTags.add(t)));
+      state.sessions.forEach((s) => {
+        if (s.tag) allTags.add(s.tag);
+      });
+
+      select.innerHTML = `<option value="all">All Tags</option>`;
+      Array.from(allTags).sort().forEach((tag) => {
+        const opt = document.createElement("option");
+        opt.value = tag;
+        opt.textContent = tag;
+        select.appendChild(opt);
+      });
+      if (Array.from(select.options).some((o) => o.value === prevVal)) {
+        select.value = prevVal;
+      }
+    }
+
+    function renderHistory() {
+      populateHistoryTagFilter();
+      const sportFilter = document.getElementById("filter-sport").value;
+      const tagFilter = document.getElementById("filter-tag").value;
+      const listEl = document.getElementById("history-list");
+
+      const filtered = state.sessions
+        .filter((s) => sportFilter === "all" || s.sport === sportFilter)
+        .filter((s) => tagFilter === "all" || s.tag === tagFilter)
+        .sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || 0) - (a.createdAt || 0));
+
+      listEl.innerHTML = "";
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="card"><div class="empty-state">No logged sessions match this filter.</div></div>`;
+        return;
+      }
+
+      filtered.forEach((s) => {
+        const item = document.createElement("div");
+        item.className = "history-item";
+
+        let metricsText = formatDuration(s.durationSeconds);
+        if (s.sport === "run" && s.distanceMeters > 0) {
+          const km = (s.distanceMeters / 1000).toFixed(2);
+          const pace = formatPacePerKm(s.distanceMeters, s.durationSeconds);
+          metricsText = `${km} km · ${metricsText}${pace ? ` · ${pace}` : ""}`;
+        } else if (s.sport === "swim" && s.distanceMeters > 0) {
+          const pace = formatPacePer100m(s.distanceMeters, s.durationSeconds);
+          metricsText = `${Math.round(s.distanceMeters)} m · ${metricsText}${pace ? ` · ${pace}` : ""}`;
+        } else if (s.sport === "bike" && s.distanceMeters > 0) {
+          const km = (s.distanceMeters / 1000).toFixed(2);
+          const spd = formatSpeedKmh(s.distanceMeters, s.durationSeconds);
+          metricsText = `${km} km · ${metricsText}${spd ? ` · ${spd}` : ""}`;
+        }
+
+        const tagPart = s.tag ? ` · Tag: ${escapeHtml(s.tag)}` : "";
+        const rpePart = s.rpe ? ` · RPE ${s.rpe}/10` : "";
+        const displayDate = formatDisplayDateFromISO(s.date);
+
+        item.innerHTML = `
+          <div class="history-top">
+            <span class="history-title">${SPORT_NAMES[s.sport] || s.sport} — ${escapeHtml(displayDate)}</span>
+            <button type="button" class="btn btn-danger" data-id="${escapeHtml(s.id)}">Delete</button>
+          </div>
+          <div class="history-meta">${escapeHtml(metricsText)}${tagPart}${rpePart}</div>
+          ${s.notes ? `<div class="history-notes">${escapeHtml(s.notes)}</div>` : ""}
+        `;
+
+        item.querySelector("button").addEventListener("click", () => {
+          state.sessions = state.sessions.filter((entry) => entry.id !== s.id);
+          saveSessions();
+          renderHistory();
+          renderStats();
+        });
+
+        listEl.appendChild(item);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+      document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tabName));
+      document.getElementById(`view-${tabName}`).classList.add("active");
+
+      if (tabName === "stats") renderStats();
+      if (tabName === "history") renderHistory();
+    }
+
+    // Initialize UI
+    const todayStr = todayISO();
+    document.getElementById("today-display").textContent = formatDisplayDateFromISO(todayStr);
+    setLogDateFromISO(todayStr);
+
+    const pickerEl = document.getElementById("session-date-picker");
+    const displayDateEl = document.getElementById("session-date-display");
+
+    document.getElementById("pick-date-btn").addEventListener("click", () => {
+      if (typeof pickerEl.showPicker === "function") {
+        pickerEl.showPicker();
+      } else {
+        pickerEl.style.pointerEvents = "auto";
+        pickerEl.focus();
+        pickerEl.click();
+        pickerEl.style.pointerEvents = "none";
+      }
+    });
+
+    pickerEl.addEventListener("change", () => {
+      if (pickerEl.value) {
+        displayDateEl.value = formatDisplayDateFromISO(pickerEl.value);
+      }
+    });
+
+    displayDateEl.addEventListener("blur", () => {
+      const parsedISO = parseDisplayDateToISO(displayDateEl.value);
+      if (parsedISO) {
+        setLogDateFromISO(parsedISO);
+      } else {
+        setLogDateFromISO(pickerEl.value || todayISO());
+      }
+    });
+
+    document.getElementById("reset-today-btn").addEventListener("click", () => {
+      const currentToday = todayISO();
+      setLogDateFromISO(currentToday);
+      document.getElementById("today-display").textContent = formatDisplayDateFromISO(currentToday);
+    });
+
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    document.querySelectorAll(".sport-btn").forEach((btn) => {
+      btn.addEventListener("click", () => setSport(btn.dataset.sport));
+    });
+
+    ["distance-input", "dur-h", "dur-m", "dur-s"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", updateMetricPreview);
+    });
+
+    document.getElementById("add-tag-btn").addEventListener("click", () => {
+      const input = document.getElementById("new-tag-input");
+      const val = input.value.trim();
+      if (!val) return;
+      const list = state.tagsBySport[state.activeSport];
+      if (!list.includes(val)) {
+        list.push(val);
+        saveTags();
+      }
+      state.selectedTag = val;
+      input.value = "";
+      renderTagsForActiveSport();
+      populateHistoryTagFilter();
+    });
+
+    document.getElementById("new-tag-input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        document.getElementById("add-tag-btn").click();
+      }
+    });
+
+    renderRpeButtons();
+    renderTagsForActiveSport();
+
+    document.getElementById("workout-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const toast = document.getElementById("log-toast");
+      const dateVal = parseDisplayDateToISO(displayDateEl.value);
+      if (!dateVal) {
+        toast.textContent = "Enter a valid date in dd/mm/yyyy format.";
+        return;
+      }
+      setLogDateFromISO(dateVal);
+      const notesVal = document.getElementById("notes-input").value.trim();
+
+      let durationSeconds = 0;
+      let distanceMeters = 0;
+
+      if (state.activeSport === "strength") {
+        const mins = parseFloat(document.getElementById("strength-mins").value);
+        if (!mins || mins <= 0) {
+          toast.textContent = "Enter duration in minutes for strength.";
+          return;
+        }
+        durationSeconds = Math.round(mins * 60);
+      } else {
+        const h = parseInt(document.getElementById("dur-h").value, 10) || 0;
+        const m = parseInt(document.getElementById("dur-m").value, 10) || 0;
+        const s = parseInt(document.getElementById("dur-s").value, 10) || 0;
+        durationSeconds = h * 3600 + m * 60 + s;
+
+        const dist = parseFloat(document.getElementById("distance-input").value) || 0;
+        distanceMeters = state.activeSport === "swim" ? dist : dist * 1000;
+
+        if (durationSeconds <= 0 && distanceMeters <= 0) {
+          toast.textContent = "Enter distance or duration before saving.";
+          return;
+        }
+      }
+
+      const record = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        createdAt: Date.now(),
+        date: dateVal,
+        sport: state.activeSport,
+        tag: state.selectedTag || "",
+        distanceMeters,
+        durationSeconds,
+        rpe: state.selectedRpe,
+        notes: notesVal
+      };
+
+      state.sessions.push(record);
+      saveSessions();
+
+      document.getElementById("distance-input").value = "";
+      document.getElementById("dur-h").value = "";
+      document.getElementById("dur-m").value = "";
+      document.getElementById("dur-s").value = "";
+      document.getElementById("strength-mins").value = "";
+      document.getElementById("notes-input").value = "";
+      state.selectedTag = "";
+      state.selectedRpe = null;
+      renderTagsForActiveSport();
+      renderRpeButtons();
+      updateMetricPreview();
+
+      toast.textContent = "Saved locally.";
+      setTimeout(() => {
+        toast.textContent = "";
+      }, 2500);
+    });
+
+    document.getElementById("prev-week-btn").addEventListener("click", () => {
+      state.weekOffset -= 1;
+      renderStats();
+    });
+
+    document.getElementById("next-week-btn").addEventListener("click", () => {
+      state.weekOffset += 1;
+      renderStats();
+    });
+
+    document.getElementById("filter-sport").addEventListener("change", renderHistory);
+    document.getElementById("filter-tag").addEventListener("change", renderHistory);
+
+    document.getElementById("export-btn").addEventListener("click", () => {
+      const payload = {
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        tagsBySport: state.tagsBySport,
+        sessions: state.sessions
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `training-tracker-backup-${todayISO()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      document.getElementById("backup-toast").textContent = "Backup file downloaded.";
+    });
+
+    document.getElementById("import-btn").addEventListener("click", () => {
+      const fileInput = document.getElementById("import-file-input");
+      const toast = document.getElementById("backup-toast");
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) {
+        toast.textContent = "Choose a .json backup file first.";
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || "{}"));
+          if (!Array.isArray(parsed.sessions)) {
+            toast.textContent = "Invalid backup format: missing sessions array.";
+            return;
+          }
+          state.sessions = parsed.sessions;
+          if (parsed.tagsBySport && typeof parsed.tagsBySport === "object") {
+            state.tagsBySport = {
+              run: Array.isArray(parsed.tagsBySport.run) ? parsed.tagsBySport.run : [],
+              swim: Array.isArray(parsed.tagsBySport.swim) ? parsed.tagsBySport.swim : [],
+              bike: Array.isArray(parsed.tagsBySport.bike) ? parsed.tagsBySport.bike : [],
+              strength: Array.isArray(parsed.tagsBySport.strength) ? parsed.tagsBySport.strength : []
+            };
+            saveTags();
+          }
+          saveSessions();
+          renderTagsForActiveSport();
+          renderStats();
+          renderHistory();
+          toast.textContent = `Restored ${state.sessions.length} sessions.`;
+        } catch {
+          toast.textContent = "Could not parse JSON file.";
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        try {
+          navigator.serviceWorker.register("./sw.js").catch(() => {});
+        } catch {
+          // Ignore registration errors so app functionality is unaffected
+        }
+      });
+    }
+  </script>
+</body>
+</html>
